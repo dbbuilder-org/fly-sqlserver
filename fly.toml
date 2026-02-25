@@ -1,0 +1,54 @@
+app = "dbbuilder-sqlserver"
+primary_region = "ord"
+
+[build]
+  image = "mcr.microsoft.com/mssql/server:2022-latest"
+
+[env]
+  ACCEPT_EULA = "Y"
+  MSSQL_PID = "Developer"
+  MSSQL_TCP_PORT = "1433"
+  # SA_PASSWORD is set as a Fly secret — never in fly.toml
+
+[[vm]]
+  memory = "2gb"
+  cpu_kind = "shared"
+  cpus = 2
+
+[[mounts]]
+  source = "sqlserver_data"
+  destination = "/var/opt/mssql"
+  initial_size = "20gb"
+
+[http_service]
+  # SQL Server does not use HTTP — disable
+  # Access via fly proxy or private networking (6PN / flycast)
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+  internal_port = 1433
+  protocol = "tcp"
+  force_https = false
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 1433
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[services.ports]]
+    port = 1433
+
+  [services.concurrency]
+    type = "connections"
+    hard_limit = 100
+    soft_limit = 80
+
+[checks]
+  [checks.sqlserver]
+    grace_period = "60s"
+    interval = "30s"
+    timeout = "10s"
+    type = "tcp"
+    port = 1433
